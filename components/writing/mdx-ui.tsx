@@ -6,16 +6,18 @@ export function PostHeader({
   date,
   readingTime,
   tags = [],
+  eyebrow = "writing",
 }: {
   title: string;
   date: string;
   readingTime?: string;
   tags?: string[];
+  eyebrow?: string;
 }) {
   return (
     <header className="mb-10 border-b border-white/10 pb-8">
       <div className="font-jetbrain text-xs uppercase tracking-[0.25em] text-[#cba6f7] mb-4">
-        writing
+        {eyebrow}
       </div>
       <h1 className="font-grotesk text-4xl md:text-5xl font-bold tracking-tight text-zinc-100 leading-[1.05]">
         {title}

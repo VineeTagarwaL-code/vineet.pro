@@ -55,7 +55,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </ol>
     ),
     li: ({ children }) => (
-      <li className="leading-[1.7] pl-2 relative before:content-['→'] before:absolute before:-left-1 before:text-[#cba6f7]/60 [ol_&]:before:content-none [ol_&]:pl-0">
+      <li className="leading-[1.7] pl-7 relative before:content-['→'] before:absolute before:left-1 before:text-[#cba6f7]/60 [ol_&]:before:content-none [ol_&]:pl-0">
         {children}
       </li>
     ),
