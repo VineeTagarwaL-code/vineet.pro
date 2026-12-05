@@ -1,0 +1,113 @@
+export const share = {
+  title: "10 More Claude Code Tricks: Cheat Sheet",
+  description:
+    "Every trick from the reel with the exact command to try: /compact, /resume, hooks, subagents, skills, custom commands, headless mode, /model, worktrees and /permissions.",
+  date: "2026-12-06",
+  tags: ["claude code", "cheat sheet"],
+};
+
+export const trigger = {
+  reel: "https://www.instagram.com/p/Dgksu9HTAMF/",
+  keywords: ["claude"],
+  opener:
+    "Hey! Glad you tapped in for the Claude Code cheat sheet. Just confirm below, and it's all yours.",
+};
+
+Every trick from the reel, in the same order, with the command to try and the official docs.
+
+## 1. /compact: free up context
+
+Summarizes the conversation so far so you get room back without starting over. Add a focus to steer the summary.
+
+```
+/compact keep the API design decisions, drop the debugging
+```
+
+- [Commands reference](https://code.claude.com/docs/en/commands): `/compact [instructions]`
+- [How the context window fills](https://code.claude.com/docs/en/context-window): what gets loaded and when compaction kicks in
+
+## 2. /resume: pick up old chats
+
+Opens a picker of past sessions in this folder. From the shell, jump straight back in.
+
+```
+claude --continue      # most recent session here
+claude --resume        # pick from a list
+```
+
+- [Manage sessions](https://code.claude.com/docs/en/sessions): naming, resuming, branching and exporting sessions
+
+## 3. Hooks: run scripts on events
+
+Run a shell command automatically when Claude edits a file, finishes, or needs input. Format on save, block risky commands, get a notification. Check what's loaded with `/hooks`.
+
+- [Automate actions with hooks](https://code.claude.com/docs/en/hooks-guide): step-by-step guide with examples
+- [Hooks reference](https://code.claude.com/docs/en/hooks): every event and its input
+
+## 4. Subagents: delegate side tasks
+
+A subagent works in its own context window and reports back a summary, so research and searches don't clutter your main chat. Ask Claude to create one, or add a Markdown file to `.claude/agents/`.
+
+- [Create custom subagents](https://code.claude.com/docs/en/sub-agents): file format, tools and examples
+- [Run agents in parallel](https://code.claude.com/docs/en/agents): subagents vs agent teams vs workflows
+
+## 5. Skills: teach it workflows
+
+A skill is a folder with a `SKILL.md` that teaches Claude a repeatable workflow. Claude loads it when the task matches, or you run it as `/skill-name`.
+
+```
+.claude/skills/deploy/SKILL.md   ->   /deploy
+```
+
+- [Extend Claude with skills](https://code.claude.com/docs/en/skills): writing, sharing and bundled skills
+
+## 6. Custom commands: your own /shortcuts
+
+Save a prompt you type often as a Markdown file and it becomes a slash command. Custom commands are now part of skills: old `.claude/commands/*.md` files still work, and a skill folder gives you the same `/command`.
+
+```
+.claude/commands/review.md   ->   /review
+```
+
+- [Skills: custom commands](https://code.claude.com/docs/en/skills): how commands and skills were merged
+
+## 7. Headless mode: run it in scripts
+
+`-p` runs one prompt with no interactive UI and prints the result, so you can use Claude Code in scripts, CI and cron jobs.
+
+```
+claude -p "Find and fix the bug in auth.py" --allowedTools "Read,Edit,Bash"
+```
+
+- [Run Claude Code programmatically](https://code.claude.com/docs/en/headless): flags, output formats and the Agent SDK
+
+## 8. /model: switch models fast
+
+Switch models mid-session, for example a faster one for simple edits and a stronger one for planning. Use the left and right arrows to adjust effort on models that support it.
+
+```
+/model
+```
+
+- [Model configuration](https://code.claude.com/docs/en/model-config): aliases, defaults and effort levels
+
+## 9. Worktrees: parallel sessions
+
+Each session gets its own git worktree, so two Claudes can work on different features in the same repo without touching each other's changes.
+
+```
+claude --worktree feature-auth
+```
+
+- [Run parallel sessions with worktrees](https://code.claude.com/docs/en/worktrees): setup, cleanup and `.worktreeinclude`
+
+## 10. /permissions: stop the prompts
+
+Pre-approve the commands you trust so Claude stops asking every time, and deny the ones it should never run.
+
+```
+/permissions
+```
+
+- [Configure permissions](https://code.claude.com/docs/en/permissions): allow, ask and deny rules
+- [Permission modes](https://code.claude.com/docs/en/permission-modes): plan mode, auto-accept edits and more
