@@ -1,0 +1,169 @@
+import {
+  getFollowStatus,
+  getMediaShortcode,
+  getUsername,
+  replyToComment,
+  sendButtons,
+  sendText,
+} from "./graph";
+import {
+  cached,
+  claimComment,
+  claimOpener,
+  clearPending,
+  getPending,
+  releaseOpener,
+  setPending,
+} from "./store";
+import {
+  findTrigger,
+  loadTriggers,
+  matchTrigger,
+  type ResolvedTrigger,
+} from "./triggers";
+
+const PAYLOAD_PREFIX = "GET:";
+
+export type CommentEvent = {
+  igUserId: string;
+  commentId: string;
+  mediaId?: string;
+  fromId: string;
+  text: string;
+};
+
+export type MessagingEvent = {
+  igUserId: string;
+  senderId: string;
+  postbackPayload?: string;
+  text?: string;
+  isEcho?: boolean;
+};
+
+function log(event: string, data: Record<string, unknown>) {
+  console.log(JSON.stringify({ scope: "instagram", event, ...data }));
+}
+
+async function reelCodeFor(
+  mediaId: string | undefined,
+): Promise<string | null> {
+  if (!mediaId) return null;
+  return cached(
+    `ig:media:${mediaId}`,
+    30,
+    async () => (await getMediaShortcode(mediaId)).shortcode ?? null,
+  );
+}
+
+function pick<T>(items: T[]): T | undefined {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+export async function handleComment(e: CommentEvent): Promise<void> {
+  if (e.fromId === e.igUserId) return;
+
+  const triggers = await loadTriggers();
+  const reelCode = await reelCodeFor(e.mediaId);
+  const trigger = matchTrigger(triggers, reelCode, e.text);
+  if (!trigger) return;
+
+  if (!(await claimComment(e.commentId))) return;
+  if (!(await claimOpener(trigger.slug, e.fromId))) {
+    log("opener_skipped_duplicate", { slug: trigger.slug, user: e.fromId });
+    return;
+  }
+
+  try {
+    await sendButtons(e.igUserId, { comment_id: e.commentId }, trigger.opener, [
+      {
+        type: "postback",
+        payload: `${PAYLOAD_PREFIX}${trigger.slug}`,
+        title: trigger.openerButton,
+      },
+    ]);
+  } catch (err) {
+    log("opener_buttons_failed", { slug: trigger.slug, error: String(err) });
+    try {
+      await sendText(
+        e.igUserId,
+        { comment_id: e.commentId },
+        `${trigger.opener}\n\nJust reply to this message and I'll send it over 👇`,
+      );
+    } catch (fallbackErr) {
+      await releaseOpener(trigger.slug, e.fromId);
+      throw fallbackErr;
+    }
+  }
+  await setPending(e.fromId, trigger.slug);
+  log("opener_sent", { slug: trigger.slug, user: e.fromId, reel: reelCode });
+
+  const publicReply = pick(trigger.publicReplies);
+  if (publicReply) {
+    await replyToComment(e.commentId, publicReply).catch((err) =>
+      log("public_reply_failed", { slug: trigger.slug, error: String(err) }),
+    );
+  }
+}
+
+async function followsUs(senderId: string): Promise<boolean> {
+  try {
+    return (await getFollowStatus(senderId)).is_user_follow_business === true;
+  } catch (err) {
+    log("follow_check_failed", { user: senderId, error: String(err) });
+    return true;
+  }
+}
+
+async function deliver(
+  igUserId: string,
+  senderId: string,
+  trigger: ResolvedTrigger,
+) {
+  if (trigger.followGate && !(await followsUs(senderId))) {
+    const username = await cached(
+      `ig:username:${igUserId}`,
+      30,
+      async () => (await getUsername(igUserId)).username,
+    );
+    await sendButtons(igUserId, { id: senderId }, trigger.followPrompt, [
+      {
+        type: "web_url",
+        url: `https://www.instagram.com/${username}/`,
+        title: trigger.profileButton,
+      },
+      {
+        type: "postback",
+        payload: `${PAYLOAD_PREFIX}${trigger.slug}`,
+        title: trigger.followButton,
+      },
+    ]);
+    await setPending(senderId, trigger.slug);
+    log("follow_prompt_sent", { slug: trigger.slug, user: senderId });
+    return;
+  }
+
+  await sendButtons(igUserId, { id: senderId }, trigger.delivery, [
+    { type: "web_url", url: trigger.url, title: trigger.linkButton },
+  ]);
+  await clearPending(senderId);
+  log("link_delivered", { slug: trigger.slug, user: senderId });
+}
+
+export async function handleMessaging(e: MessagingEvent): Promise<void> {
+  if (e.isEcho || e.senderId === e.igUserId) return;
+
+  let slug: string | null = null;
+  if (e.postbackPayload?.startsWith(PAYLOAD_PREFIX)) {
+    slug = e.postbackPayload.slice(PAYLOAD_PREFIX.length);
+  } else if (e.text !== undefined) {
+    slug = await getPending(e.senderId);
+  }
+  if (!slug) return;
+
+  const trigger = findTrigger(await loadTriggers(), slug);
+  if (!trigger) {
+    log("unknown_slug", { slug, user: e.senderId });
+    return;
+  }
+  await deliver(e.igUserId, e.senderId, trigger);
+}
