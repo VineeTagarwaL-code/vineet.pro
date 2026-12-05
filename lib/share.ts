@@ -9,6 +9,21 @@ export type ShareMeta = {
   tags?: string[];
 };
 
+export type ShareTrigger = {
+  reel?: string;
+  keywords: string[];
+  followGate?: boolean;
+  url?: string;
+  opener?: string;
+  openerButton?: string;
+  followPrompt?: string;
+  followButton?: string;
+  profileButton?: string;
+  delivery?: string;
+  linkButton?: string;
+  publicReplies?: string[] | false;
+};
+
 const SHARE_DIR = path.join(process.cwd(), "content", "share");
 
 export function shareSlugs(): string[] {
@@ -18,16 +33,21 @@ export function shareSlugs(): string[] {
     .map((file) => file.replace(/\.mdx$/, ""));
 }
 
-export async function loadShare(
-  slug: string,
-): Promise<{ Content: ComponentType; meta: ShareMeta }> {
+export async function loadShare(slug: string): Promise<{
+  Content: ComponentType;
+  meta: ShareMeta;
+  trigger?: ShareTrigger;
+}> {
   const mod = await import(`../content/share/${slug}.mdx`);
-  return { Content: mod.default, meta: mod.share };
+  return { Content: mod.default, meta: mod.share, trigger: mod.trigger };
 }
 
 export async function allShares(): Promise<(ShareMeta & { slug: string })[]> {
   const shares = await Promise.all(
-    shareSlugs().map(async (slug) => ({ slug, ...(await loadShare(slug)).meta })),
+    shareSlugs().map(async (slug) => ({
+      slug,
+      ...(await loadShare(slug)).meta,
+    })),
   );
   return shares.sort((a, b) => b.date.localeCompare(a.date));
 }
