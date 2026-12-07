@@ -1,0 +1,154 @@
+export const share = {
+  title: "10 Projects That Teach You AI Engineering: Project Guides",
+  description:
+    "What to build, how to build it and where to learn it, for every project in the reel: RAG, embeddings, MCP, tool calling, voice, prompting, evals, structured output, orchestration and fine-tuning.",
+  date: "2026-12-07",
+  tags: ["ai engineering", "projects"],
+};
+
+export const trigger = {
+  keywords: ["build"],
+  opener:
+    "Hey! Glad you tapped in for the AI project guides. Just confirm below, and it's all yours.",
+};
+
+Every project from the reel, in the same order. Each one teaches one core skill. Build the first one this weekend, then work down the list.
+
+## 1. PDF chatbot: learn RAG
+
+**Build:** upload a PDF, ask questions, get answers that cite the page they came from.
+
+- Split the PDF into chunks, embed them, store them in a vector DB
+- On each question, fetch the closest chunks and pass them to the model with the question
+- Make it cite the page number, and say "I don't know" when the answer isn't there
+
+**Learn:**
+
+- [RAG From Scratch](https://www.youtube.com/playlist?list=PLfaIDFEXuae2LXbO1_PKyVJiQ23ZztA0x): LangChain's short video series, building RAG step by step
+- [Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval): Anthropic on making retrieval find the right chunks
+
+## 2. Semantic search: learn embeddings
+
+**Build:** a search box over your notes, docs or bookmarks that finds results by meaning, not keywords ("cheap flights" finds "budget airfare").
+
+- Embed every document once and store the vectors
+- Embed the query and rank by cosine similarity
+- Compare it side by side with plain keyword search to see the difference
+
+**Learn:**
+
+- [What are embeddings](https://vickiboykis.com/what_are_embeddings/): Vicki Boykis' free deep-dive
+- [Sentence Transformers](https://sbert.net/): free open embedding models you can run locally
+- [pgvector](https://github.com/pgvector/pgvector): vector search inside Postgres
+
+## 3. MCP server: learn MCP
+
+**Build:** an MCP server that gives Claude (or any MCP client) access to something you use: your GitHub issues, a database, your calendar.
+
+- Start with one read tool (list issues), then add one write tool (create issue)
+- Connect it to Claude Desktop or Claude Code and use it in a real chat
+
+**Learn:**
+
+- [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server): the official quickstart
+- [Introduction to MCP](https://anthropic.skilljar.com/introduction-to-model-context-protocol): Anthropic's free course
+
+## 4. Tool-using agent: learn tool calling
+
+**Build:** an assistant that decides when to call your functions: weather, a calculator, a web search.
+
+- Describe each tool with a name, a description and a JSON schema
+- Run the loop: model asks for a tool, you run it, send back the result, repeat until it answers
+- Handle a tool that fails or returns nothing
+
+**Learn:**
+
+- [Tool use overview](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview): Anthropic docs
+- [Building effective agents](https://www.anthropic.com/research/building-effective-agents): Anthropic on agent patterns that work
+
+## 5. Voice assistant: learn speech + LLMs
+
+**Build:** talk to it, it talks back. "Set a timer for 10 minutes" actually sets one.
+
+- Speech to text, then the LLM, then text to speech
+- Get the delay down: stream every step instead of waiting for each one
+- Let the user interrupt it mid-sentence
+
+**Learn:**
+
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp): fast speech to text that runs on your laptop
+- [Pipecat](https://github.com/pipecat-ai/pipecat): open-source framework for real-time voice agents
+- [Realtime API](https://developers.openai.com/api/docs/guides/realtime): speech in, speech out, in one model
+
+## 6. PR review bot: learn prompting
+
+**Build:** a bot that reads every new pull request and comments on real problems: missing null checks, untested code, leaked secrets.
+
+- Trigger it on GitHub's pull request webhook (or a GitHub Action)
+- Iterate on the prompt until it flags real bugs and skips nitpicks
+- Ask for line-level comments in a fixed format you can post back
+
+**Learn:**
+
+- [Prompt engineering overview](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview): Anthropic's guide
+- [claude-code-action](https://github.com/anthropics/claude-code-action): a working PR review bot to read and borrow from
+- [GitHub webhooks](https://docs.github.com/en/webhooks): getting PR events to your code
+
+## 7. Eval harness: learn evals
+
+**Build:** a test suite for one of your other projects: 50 questions with known good answers, scored automatically every time you change a prompt.
+
+- Collect real inputs, including the ones it got wrong
+- Score with simple checks first, then an LLM judge for the fuzzy ones
+- Track the score over time so you can see which change helped
+
+**Learn:**
+
+- [Your AI product needs evals](https://hamel.dev/blog/posts/evals/): Hamel Husain, the best starting point
+- [Task-specific LLM evals](https://eugeneyan.com/writing/evals/): Eugene Yan
+- [promptfoo](https://github.com/promptfoo/promptfoo): open-source tool for running prompt evals
+
+## 8. Data extractor: learn structured output
+
+**Build:** drop in an invoice, receipt or résumé, get clean JSON back that always matches your schema.
+
+- Define the schema first (Pydantic or Zod)
+- Validate every response and retry with the error when it doesn't fit
+- Test it on messy real documents, not clean examples
+
+**Learn:**
+
+- [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs): getting JSON that always matches your schema
+- [Instructor](https://python.useinstructor.com/): Python library for structured outputs with Pydantic
+
+## 9. Multi-agent loop: learn orchestration
+
+**Build:** a planner that splits a task and hands the parts to worker agents (a coder and a tester), then checks their work and loops until it's done.
+
+- Give each agent one job, its own prompt and only the tools it needs
+- Pass results between them in a fixed format
+- Cap the loop so it can't run forever, and log every step
+
+**Learn:**
+
+- [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system): Anthropic's write-up
+- [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview): build agent loops as graphs
+- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/): handoffs between agents
+
+## 10. Fine-tuned classifier: learn fine-tuning
+
+**Build:** a small model that sorts support tickets (or emails, or reviews) into categories, trained on your own labelled examples.
+
+- Label a few hundred to a couple of thousand examples
+- Fine-tune a small open model and compare it with prompting a big one
+- Measure accuracy on examples it never saw in training
+
+**Learn:**
+
+- [Fine-tune a pretrained model](https://huggingface.co/docs/transformers/training): Hugging Face docs
+- [SetFit](https://github.com/huggingface/setfit): accurate classifiers from very few labelled examples
+- [LLM course](https://huggingface.co/learn/llm-course): Hugging Face's free course
+
+## Going further
+
+- [AI Engineering, by Chip Huyen](https://github.com/chiphuyen/aie-book): the book's companion repo, with resources for every chapter
