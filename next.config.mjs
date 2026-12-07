@@ -7,6 +7,7 @@ const nextConfig = {
   experimental: {
     outputFileTracingIncludes: {
       "/api/instagram/webhook": ["./content/share/**/*"],
+      "/api/instagram/backfill": ["./content/share/**/*"],
     },
   },
   images: {

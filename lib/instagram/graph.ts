@@ -100,6 +100,64 @@ export function getUsername(igUserId: string) {
   });
 }
 
+type Page<T> = {
+  data?: T[];
+  paging?: { cursors?: { after?: string }; next?: string };
+};
+
+async function allPages<T>(
+  path: string,
+  query: Record<string, string>,
+  stop?: (item: T) => boolean,
+): Promise<T[]> {
+  const items: T[] = [];
+  let after: string | undefined;
+  do {
+    const page = await graph<Page<T>>(path, {
+      query: { ...query, limit: "50", ...(after ? { after } : {}) },
+    });
+    for (const item of page.data ?? []) {
+      items.push(item);
+      if (stop?.(item)) return items;
+    }
+    after = page.paging?.next ? page.paging.cursors?.after : undefined;
+  } while (after);
+  return items;
+}
+
+export async function getAccountIds() {
+  return (
+    await allPages<{ id: string }>("me/assigned_instagram_accounts", {
+      fields: "id",
+    })
+  ).map((a) => a.id);
+}
+
+export async function findMediaId(igUserId: string, shortcode: string) {
+  const media = await allPages<{ id: string; shortcode?: string }>(
+    `${igUserId}/media`,
+    { fields: "id,shortcode" },
+    (m) => m.shortcode === shortcode,
+  );
+  return media.find((m) => m.shortcode === shortcode)?.id ?? null;
+}
+
+export type MediaComment = {
+  id: string;
+  text?: string;
+  timestamp: string;
+  from?: { id: string; username?: string };
+  replies?: { data?: Omit<MediaComment, "replies">[] };
+};
+
+export async function listComments(mediaId: string) {
+  const fields = "id,text,timestamp,from{id,username}";
+  const top = await allPages<MediaComment>(`${mediaId}/comments`, {
+    fields: `${fields},replies{${fields}}`,
+  });
+  return top.flatMap((c) => [c, ...(c.replies?.data ?? [])]);
+}
+
 export function getFollowStatus(igsid: string) {
   return graph<{ is_user_follow_business?: boolean }>(igsid, {
     query: { fields: "is_user_follow_business" },

@@ -1,0 +1,104 @@
+import crypto from "node:crypto";
+import { handleComment } from "@/lib/instagram/flow";
+import {
+  findMediaId,
+  getAccountIds,
+  listComments,
+} from "@/lib/instagram/graph";
+import {
+  commentHasKeyword,
+  findTrigger,
+  loadTriggers,
+} from "@/lib/instagram/triggers";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+function authorized(header: string | null): boolean {
+  const secret = process.env.IG_BACKFILL_SECRET;
+  if (!secret || !header) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const given = Buffer.from(header);
+  return (
+    given.length === expected.length && crypto.timingSafeEqual(given, expected)
+  );
+}
+
+export async function POST(req: Request) {
+  if (!authorized(req.headers.get("authorization"))) {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const { slug, dryRun } = (await req.json().catch(() => ({}))) as {
+    slug?: string;
+    dryRun?: boolean;
+  };
+  const trigger = slug ? findTrigger(await loadTriggers(), slug) : null;
+  if (!trigger?.reelCode) {
+    return Response.json(
+      { error: "no reel-scoped trigger for that slug" },
+      { status: 400 },
+    );
+  }
+
+  let igUserId: string | null = null;
+  let mediaId: string | null = null;
+  for (const id of await getAccountIds()) {
+    mediaId = await findMediaId(id, trigger.reelCode);
+    if (mediaId) {
+      igUserId = id;
+      break;
+    }
+  }
+  if (!igUserId || !mediaId) {
+    return Response.json({ error: "reel not found" }, { status: 404 });
+  }
+
+  const now = Date.now();
+  const matches = (await listComments(mediaId)).filter(
+    (c) =>
+      c.from &&
+      c.from.id !== igUserId &&
+      c.text !== undefined &&
+      trigger.keywords.some((k) => commentHasKeyword(c.text!, k)),
+  );
+
+  const results = [];
+  for (const c of matches) {
+    const row = { at: c.timestamp, user: c.from!.username ?? c.from!.id };
+    if (now - new Date(c.timestamp).getTime() > PRIVATE_REPLY_WINDOW_MS) {
+      results.push({ ...row, result: "too old" });
+      continue;
+    }
+    if (dryRun) {
+      results.push({ ...row, result: "would replay" });
+      continue;
+    }
+    try {
+      await handleComment({
+        igUserId,
+        commentId: c.id,
+        mediaId,
+        fromId: c.from!.id,
+        text: c.text!,
+      });
+      results.push({ ...row, result: "handled" });
+    } catch (err) {
+      results.push({ ...row, result: `failed: ${String(err)}` });
+    }
+  }
+
+  console.log(
+    JSON.stringify({
+      scope: "instagram",
+      event: "backfill",
+      slug: trigger.slug,
+      matches: matches.length,
+      dryRun: Boolean(dryRun),
+    }),
+  );
+  return Response.json({ slug: trigger.slug, matches: results });
+}
