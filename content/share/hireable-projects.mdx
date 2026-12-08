@@ -1,0 +1,156 @@
+export const share = {
+  title: "10 AI Projects Ranked by How Hireable They Make You: Build Guides",
+  description:
+    "What to build, what makes it stand out and where to learn it, for every project in the reel, from the chat wrapper everyone has to a deployed app with real users.",
+  date: "2026-12-09",
+  tags: ["ai engineering", "projects", "career"],
+};
+
+export const trigger = {
+  keywords: ["hired"],
+  opener:
+    "Hey! Glad you tapped in for the build guides to get hired. Just confirm below, and it's all yours.",
+};
+
+Every project from the reel, from least to most hireable. Most people stop at number one. Each step up adds something real AI teams actually deal with: messy data, real traffic, cost, safety and users.
+
+Pick the highest number you can finish, then put it at the top of your résumé.
+
+## 1. Chat wrapper: everyone has one
+
+**Build:** a chat UI over an LLM API, with streaming replies and saved history.
+
+- Stream tokens as they arrive instead of waiting for the full answer
+- Save conversations and let users pick up where they left off
+- To make it count: give it one narrow job it does better than a general chatbot
+
+**Learn:**
+
+- [AI SDK](https://ai-sdk.dev/docs/introduction): the fastest way to build chat UIs in TypeScript
+- [Streaming messages](https://platform.claude.com/docs/en/build-with-claude/streaming): Anthropic docs
+
+## 2. Meeting summarizer: long-context basics
+
+**Build:** drop in an hour-long recording, get a summary, decisions and action items with owners.
+
+- Speech to text first, then summarize the transcript
+- Ask for a fixed format: summary, decisions, action items
+- Handle meetings longer than the context window: split, summarize, then merge
+
+**Learn:**
+
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp): fast speech to text that runs on your laptop
+- [Long context prompting tips](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/long-context-tips): Anthropic docs
+
+## 3. Text-to-SQL: talk to a database
+
+**Build:** ask "who are our top 5 customers?" in plain English, get the SQL and the answer.
+
+- Give the model the schema and a few example queries
+- Run queries read-only, and show the SQL so users can check it
+- Test on questions with known answers and track how many it gets right
+
+**Learn:**
+
+- [Vanna](https://github.com/vanna-ai/vanna): open-source text-to-SQL to read and borrow from
+- [BIRD benchmark](https://bird-bench.github.io/): real-world text-to-SQL questions to test against
+
+## 4. Ticket triage: classify real traffic
+
+**Build:** every incoming support ticket gets a category, a priority and a team, automatically.
+
+- Define the labels first, with an example of each
+- Return structured output, never free text
+- Measure accuracy on real tickets and send low-confidence ones to a human
+
+**Learn:**
+
+- [Ticket routing](https://platform.claude.com/docs/en/about-claude/use-case-guides/ticket-routing): Anthropic's guide to this exact project
+
+## 5. Codebase Q&A: RAG over code
+
+**Build:** ask "where is auth handled?" about any repo, get the answer with file and line references.
+
+- Split code by function and class, not by character count
+- Combine keyword search (names, symbols) with embeddings
+- Always cite the file and line so answers can be checked
+
+**Learn:**
+
+- [Repository map](https://aider.chat/docs/repomap.html): how aider gives a model the shape of a whole codebase
+- [Tree-sitter](https://tree-sitter.github.io/tree-sitter/): parse code into functions and classes
+- [Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval): Anthropic on making retrieval find the right chunks
+
+## 6. Browser agent: agents that click
+
+**Build:** give it a task ("book a table for 8 pm"), and it opens the site, fills the form and confirms.
+
+- Start with one site and one task, then generalize
+- Take a screenshot or read the page before every action
+- Ask before anything that can't be undone, like paying or submitting
+
+**Learn:**
+
+- [browser-use](https://github.com/browser-use/browser-use): open-source library for browser agents
+- [Playwright](https://playwright.dev/): control a real browser from code
+- [Computer use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool): Anthropic docs
+
+## 7. LLM gateway: retries, routing, cost
+
+**Build:** one endpoint your apps call, which picks the model, retries failures, falls back when a provider is down and logs the cost of every call.
+
+- Retry with backoff, then fall back to a second model
+- Send easy requests to a cheap model and hard ones to a big one
+- Cache repeated prompts and show cost per user or per feature
+
+**Learn:**
+
+- [LiteLLM](https://github.com/BerriAI/litellm): open-source gateway for 100+ models
+- [OpenRouter](https://openrouter.ai/docs): one API for many providers
+- [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching): Anthropic docs
+
+## 8. Guardrails layer: block prompt injection
+
+**Build:** a layer in front of your app that checks input and output: blocks injection attempts, leaked secrets and off-topic requests.
+
+- Build a test set of attacks and make sure each one gets blocked
+- Check outputs too, not just inputs
+- Log every block so you can see what people are trying
+
+**Learn:**
+
+- [OWASP Top 10 for LLM apps](https://genai.owasp.org/llm-top-10/): the main security risks, explained
+- [Prompt injection series](https://simonwillison.net/series/prompt-injection/): Simon Willison
+- [NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails): open-source guardrails toolkit
+
+## 9. LLM tracing: see every call
+
+**Build:** add tracing to one of your other projects, so every request shows its steps, prompts, tokens, latency and cost.
+
+- Trace each step: retrieval, model calls, tool calls
+- Find the slowest and the most expensive step, then fix it
+- Save bad answers from the traces as test cases
+
+**Learn:**
+
+- [Langfuse](https://langfuse.com/docs): open-source LLM tracing
+- [Phoenix](https://github.com/Arize-ai/phoenix): open-source tracing and evals
+- [OpenTelemetry for GenAI](https://opentelemetry.io/docs/specs/semconv/gen-ai/): the standard for tracing LLM calls
+
+## 10. Deployed app: real users, real data
+
+**Build:** take any project above and ship it: a live URL, real users and numbers you can talk about in an interview.
+
+- Deploy it, add sign-in and set a spending limit
+- Track usage: how many users, how often they come back, where answers fail
+- Use real failures to improve it, and write up what you changed and why
+
+**Learn:**
+
+- [Vercel](https://vercel.com/docs): deploy in minutes
+- [PostHog](https://posthog.com/docs): product analytics with a free tier
+- [A field guide to rapidly improving AI products](https://hamel.dev/blog/posts/field-guide/): Hamel Husain on improving an AI product once it's live
+
+## Going further
+
+- [10 Projects That Teach You AI Engineering](/s/ai-projects): the part 1 guides, one core skill per project
