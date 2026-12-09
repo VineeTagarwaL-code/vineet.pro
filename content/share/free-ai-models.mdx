@@ -1,0 +1,91 @@
+export const share = {
+  title: "10 Places to Use AI Models for Free: Links",
+  description:
+    "Every free option from the reel, with what you get, the limits and where to start: Google AI Studio, Groq, OpenRouter, Cloudflare Workers AI, NVIDIA NIM, Cohere, Z.ai, Google Colab, Hugging Face and Ollama.",
+  date: "2026-12-09",
+  tags: ["ai models", "free", "links"],
+};
+
+export const trigger = {
+  keywords: ["free"],
+  opener:
+    "Hey! Glad you tapped in for the free AI models list. Just confirm below, and it's all yours.",
+};
+
+Every place from the reel, in the same order, with what you get for free and where to start. Free tiers change often: these were checked on 9 December 2026.
+
+Most of these APIs are OpenAI-compatible, so the code you already have works by changing the base URL, the key and the model name.
+
+## 1. Google AI Studio: a free Gemini API key
+
+Try Gemini models in the browser, then get an API key in one click. The free tier has no card; your project's exact limits are shown in AI Studio.
+
+- [Get an API key](https://aistudio.google.com/apikey)
+- [Quickstart](https://ai.google.dev/gemini-api/docs/quickstart): your first request
+- [Rate limits](https://aistudio.google.com/docs/rate-limits): which models are on the free tier
+
+## 2. Groq: very fast, free to start
+
+Open models served on Groq's own chips, so answers stream back fast. The free plan gives about 1,000 requests a day per model, no card.
+
+- [Create a key](https://console.groq.com/keys)
+- [Rate limits](https://console.groq.com/docs/rate-limits): your plan's limits per model
+
+## 3. OpenRouter: free models behind one key
+
+One API for hundreds of models. Models ending in `:free` cost nothing: 50 requests a day, or 1,000 a day once you've bought $10 of credit.
+
+- [Free models](https://openrouter.ai/models?max_price=0): the current list
+- [Quickstart](https://openrouter.ai/docs/quickstart): your first request
+
+## 4. Cloudflare Workers AI: 10,000 free neurons a day
+
+Run open models on Cloudflare's network from a Worker or a plain REST call. The free allocation is 10,000 neurons a day and resets at midnight UTC.
+
+- [Get started](https://developers.cloudflare.com/workers-ai/get-started/)
+- [Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/): what a neuron buys
+
+## 5. NVIDIA NIM: free model endpoints
+
+NVIDIA's model catalog. Filter by "Free Endpoint" to call models without paying. Meant for prototyping, not production.
+
+- [Model catalog](https://build.nvidia.com/models)
+
+## 6. Cohere: a free trial key
+
+A trial key is free: 1,000 calls a month, for chat, embeddings and rerank. Good for trying search and RAG. Not for commercial use.
+
+- [API keys](https://dashboard.cohere.com/api-keys)
+- [Rate limits](https://docs.cohere.com/docs/rate-limits): what the trial key covers
+
+## 7. Z.ai: free GLM Flash models
+
+Z.ai's Flash models are free to call: GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash (which can read images).
+
+- [Pricing](https://docs.z.ai/guides/overview/pricing): the free models are marked Free
+- [Quick start](https://docs.z.ai/guides/overview/quick-start)
+
+## 8. Google Colab: a free T4 GPU
+
+A notebook in the browser with a free GPU when one is available. Run an open model on it for experiments or fine-tuning practice.
+
+- [Open Colab](https://colab.research.google.com/)
+- Then: Runtime > Change runtime type > T4 GPU, and run `!nvidia-smi` to check you got it
+
+## 9. Hugging Face: download open weights
+
+The home of open models. Download the weights and run them yourself, on your laptop (see #10) or on Colab (see #8).
+
+- [Models](https://huggingface.co/models): browse and filter by task
+- [Learn](https://huggingface.co/learn): free courses on LLMs and agents
+
+## 10. Ollama: no limits, runs locally
+
+Run an open model on your own laptop with one command. No key, no rate limit, works offline. The only limit is your machine's memory.
+
+```
+ollama run llama3.2
+```
+
+- [Download Ollama](https://ollama.com/download): Mac, Windows and Linux
+- [Model library](https://ollama.com/library): every model you can pull
