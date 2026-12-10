@@ -9,6 +9,7 @@ import {
 import {
   cached,
   claimComment,
+  releaseComment,
   claimOpener,
   clearPending,
   getPending,
@@ -65,9 +66,18 @@ export async function handleComment(e: CommentEvent): Promise<void> {
   const triggers = await loadTriggers();
   const reelCode = await reelCodeFor(e.mediaId);
   const trigger = matchTrigger(triggers, reelCode, e.text);
-  if (!trigger) return;
+  if (!trigger) {
+    log("comment_no_trigger", { reel: reelCode, comment: e.commentId });
+    return;
+  }
 
-  if (!(await claimComment(e.commentId))) return;
+  if (!(await claimComment(e.commentId))) {
+    log("comment_already_claimed", {
+      slug: trigger.slug,
+      comment: e.commentId,
+    });
+    return;
+  }
   if (!(await claimOpener(trigger.slug, e.fromId))) {
     log("opener_skipped_duplicate", { slug: trigger.slug, user: e.fromId });
     return;
@@ -91,6 +101,8 @@ export async function handleComment(e: CommentEvent): Promise<void> {
       );
     } catch (fallbackErr) {
       await releaseOpener(trigger.slug, e.fromId);
+      await releaseComment(e.commentId);
+      log("opener_failed", { slug: trigger.slug, error: String(fallbackErr) });
       throw fallbackErr;
     }
   }

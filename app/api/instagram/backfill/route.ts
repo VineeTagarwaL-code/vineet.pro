@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { handleComment } from "@/lib/instagram/flow";
+import { releaseComment } from "@/lib/instagram/store";
 import {
   findMediaId,
   getAccountIds,
@@ -33,10 +34,13 @@ export async function POST(req: Request) {
     return new Response("Not found", { status: 404 });
   }
 
-  const { slug, reel, dryRun } = (await req.json().catch(() => ({}))) as {
+  const { slug, reel, dryRun, force } = (await req
+    .json()
+    .catch(() => ({}))) as {
     slug?: string;
     reel?: string;
     dryRun?: boolean;
+    force?: boolean;
   };
   const trigger = slug ? findTrigger(await loadTriggers(), slug) : null;
   const reelCode = reel
@@ -94,6 +98,7 @@ export async function POST(req: Request) {
       continue;
     }
     try {
+      if (force) await releaseComment(c.id);
       await handleComment({
         igUserId,
         commentId: c.id,
