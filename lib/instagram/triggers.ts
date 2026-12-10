@@ -12,7 +12,7 @@ const DEFAULT_PUBLIC_REPLIES = [
 export type ResolvedTrigger = {
   slug: string;
   title: string;
-  reelCode: string | null;
+  reelCodes: string[];
   keywords: string[];
   followGate: boolean;
   url: string;
@@ -43,16 +43,20 @@ function resolve(
       `[instagram] ${slug}: trigger.keywords must list at least one keyword`,
     );
   }
-  const reelCode = t.reel ? reelCodeFromUrl(t.reel) : null;
-  if (t.reel && !reelCode) {
-    throw new Error(
-      `[instagram] ${slug}: trigger.reel "${t.reel}" is not an Instagram reel or post URL`,
-    );
-  }
+  const reels = t.reel === undefined ? [] : [t.reel].flat();
+  const reelCodes = reels.map((url) => {
+    const code = reelCodeFromUrl(url);
+    if (!code) {
+      throw new Error(
+        `[instagram] ${slug}: trigger.reel "${url}" is not an Instagram reel or post URL`,
+      );
+    }
+    return code;
+  });
   return {
     slug,
     title,
-    reelCode,
+    reelCodes,
     keywords: t.keywords.map((k) => k.trim().toLowerCase()).filter(Boolean),
     followGate: t.followGate ?? true,
     url: t.url ?? `${SITE_URL}/s/${slug}`,
@@ -76,16 +80,19 @@ function resolve(
 export function validateTriggers(triggers: ResolvedTrigger[]): void {
   const owners = new Map<string, string>();
   for (const t of triggers) {
+    const scopes = t.reelCodes.length ? t.reelCodes : [null];
     for (const k of t.keywords) {
-      const key = `${t.reelCode ?? "*"}::${k}`;
-      const other = owners.get(key);
-      if (other && other !== t.slug) {
-        const scope = t.reelCode ? `reel ${t.reelCode}` : "any post";
-        throw new Error(
-          `[instagram] keyword "${k}" is used by ${other} and ${t.slug} on ${scope}; add a reel URL to one of them or change the keyword`,
-        );
+      for (const code of scopes) {
+        const key = `${code ?? "*"}::${k}`;
+        const other = owners.get(key);
+        if (other && other !== t.slug) {
+          const scope = code ? `reel ${code}` : "any post";
+          throw new Error(
+            `[instagram] keyword "${k}" is used by ${other} and ${t.slug} on ${scope}; add a reel URL to one of them or change the keyword`,
+          );
+        }
+        owners.set(key, t.slug);
       }
-      owners.set(key, t.slug);
     }
   }
 }
@@ -125,10 +132,12 @@ export function matchTrigger(
   const hits = (t: ResolvedTrigger) =>
     t.keywords.some((k) => commentHasKeyword(text, k));
   if (reelCode) {
-    const onReel = triggers.find((t) => t.reelCode === reelCode && hits(t));
+    const onReel = triggers.find(
+      (t) => t.reelCodes.includes(reelCode) && hits(t),
+    );
     if (onReel) return onReel;
   }
-  return triggers.find((t) => t.reelCode === null && hits(t)) ?? null;
+  return triggers.find((t) => t.reelCodes.length === 0 && hits(t)) ?? null;
 }
 
 export function findTrigger(

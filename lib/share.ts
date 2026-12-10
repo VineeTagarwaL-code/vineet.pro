@@ -10,7 +10,7 @@ export type ShareMeta = {
 };
 
 export type ShareTrigger = {
-  reel?: string;
+  reel?: string | string[];
   keywords: string[];
   followGate?: boolean;
   url?: string;

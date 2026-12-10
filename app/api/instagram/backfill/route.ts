@@ -9,6 +9,7 @@ import {
   commentHasKeyword,
   findTrigger,
   loadTriggers,
+  reelCodeFromUrl,
 } from "@/lib/instagram/triggers";
 
 export const runtime = "nodejs";
@@ -32,12 +33,27 @@ export async function POST(req: Request) {
     return new Response("Not found", { status: 404 });
   }
 
-  const { slug, dryRun } = (await req.json().catch(() => ({}))) as {
+  const { slug, reel, dryRun } = (await req.json().catch(() => ({}))) as {
     slug?: string;
+    reel?: string;
     dryRun?: boolean;
   };
   const trigger = slug ? findTrigger(await loadTriggers(), slug) : null;
-  if (!trigger?.reelCode) {
+  const reelCode = reel
+    ? reelCodeFromUrl(reel) ?? reel
+    : trigger?.reelCodes.length === 1
+      ? trigger.reelCodes[0]
+      : null;
+  if (trigger && trigger.reelCodes.length > 1 && !reel) {
+    return Response.json(
+      {
+        error: "this trigger has several reels; pass one as reel",
+        reels: trigger.reelCodes,
+      },
+      { status: 400 },
+    );
+  }
+  if (!trigger || !reelCode || !trigger.reelCodes.includes(reelCode)) {
     return Response.json(
       { error: "no reel-scoped trigger for that slug" },
       { status: 400 },
@@ -47,7 +63,7 @@ export async function POST(req: Request) {
   let igUserId: string | null = null;
   let mediaId: string | null = null;
   for (const id of await getAccountIds()) {
-    mediaId = await findMediaId(id, trigger.reelCode);
+    mediaId = await findMediaId(id, reelCode);
     if (mediaId) {
       igUserId = id;
       break;

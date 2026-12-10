@@ -5,9 +5,9 @@ export const dynamic = "force-static";
 export async function GET() {
   const triggers = await loadTriggers();
   return Response.json(
-    triggers.map(({ slug, reelCode, keywords, followGate, url }) => ({
+    triggers.map(({ slug, reelCodes, keywords, followGate, url }) => ({
       slug,
-      reel: reelCode,
+      reels: reelCodes,
       keywords,
       followGate,
       url,
