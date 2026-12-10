@@ -70,6 +70,17 @@ export async function POST(req: Request) {
   for (const entry of body.entry ?? []) {
     for (const change of entry.changes ?? []) {
       const v = change.value;
+      console.log(
+        JSON.stringify({
+          scope: "instagram",
+          event: "webhook_change",
+          field: change.field,
+          comment: v.id,
+          media: v.media?.id ?? null,
+          from: v.from?.id ?? null,
+          text: v.text?.slice(0, 40) ?? null,
+        }),
+      );
       if (change.field !== "comments" || !v.from || v.text === undefined)
         continue;
       jobs.push(
