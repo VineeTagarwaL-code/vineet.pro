@@ -1,0 +1,199 @@
+export const share = {
+  title: "How Many of These Can You Explain? 10 AI Interview Topics, Explained",
+  description:
+    "Every topic from the reel, with the answer an interviewer wants to hear and where to learn it properly: tokens, temperature, embeddings, RAG vs fine-tuning, context windows, hallucinations, evals, attention, the KV cache and agent design.",
+  date: "2026-12-12",
+  tags: ["ai engineering", "interviews", "llm internals"],
+};
+
+export const trigger = {
+  reel: "https://www.instagram.com/reel/Dg203LCzc_K/",
+  keywords: [
+    "0/10",
+    "0 / 10",
+    "0 /10",
+    "0/ 10",
+    "0 out of 10",
+    "1/10",
+    "1 / 10",
+    "1 /10",
+    "1/ 10",
+    "1 out of 10",
+    "2/10",
+    "2 / 10",
+    "2 /10",
+    "2/ 10",
+    "2 out of 10",
+    "3/10",
+    "3 / 10",
+    "3 /10",
+    "3/ 10",
+    "3 out of 10",
+    "4/10",
+    "4 / 10",
+    "4 /10",
+    "4/ 10",
+    "4 out of 10",
+    "5/10",
+    "5 / 10",
+    "5 /10",
+    "5/ 10",
+    "5 out of 10",
+    "6/10",
+    "6 / 10",
+    "6 /10",
+    "6/ 10",
+    "6 out of 10",
+    "7/10",
+    "7 / 10",
+    "7 /10",
+    "7/ 10",
+    "7 out of 10",
+    "8/10",
+    "8 / 10",
+    "8 /10",
+    "8/ 10",
+    "8 out of 10",
+    "9/10",
+    "9 / 10",
+    "9 /10",
+    "9/ 10",
+    "9 out of 10",
+    "10/10",
+    "10 / 10",
+    "10 /10",
+    "10/ 10",
+    "10 out of 10",
+    "prep",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+  ],
+  opener:
+    "Hey! Whatever your score, here's how to explain all 10. Just confirm below, and it's all yours.",
+};
+
+Every topic from the reel, in the same order. For each one: what it is in plain words, the answer an interviewer wants to hear, and where to learn it properly.
+
+Couldn't explain one? Read its "Say this" line out loud until you can say it without looking. Then read the links.
+
+## 1. Tokens
+
+Models don't read words. They read tokens: chunks of text from a fixed vocabulary, often a whole short word, sometimes part of a long one. "unbelievable" can be three tokens. Pricing, speed and context limits are all counted in tokens.
+
+**Say this:** "Text is split into tokens by a tokenizer like BPE, which learns common character sequences. The model only ever sees token IDs. That's why it struggles to count letters in a word, and why the same text costs more tokens in some languages."
+
+**Learn:**
+
+- [OpenAI Tokenizer](https://platform.openai.com/tokenizer): paste any text and see it split into tokens
+- [Let's build the GPT Tokenizer](https://www.youtube.com/watch?v=zduSFxRajkE): Andrej Karpathy builds BPE from scratch
+
+## 2. Temperature
+
+At every step the model gives a probability for each possible next token. Temperature reshapes those probabilities before one is picked. Low temperature sharpens them, so the top choice wins almost every time. High temperature flattens them, so less likely tokens get picked more often.
+
+**Say this:** "Temperature divides the logits before the softmax. Near 0 it's almost greedy and repeatable, which suits extraction and code. Higher values give more varied output for brainstorming or writing. It's often combined with top-p, which only samples from the most likely tokens."
+
+**Learn:**
+
+- [How to generate text](https://huggingface.co/blog/how-to-generate): Hugging Face on greedy search, sampling, top-k and top-p
+
+## 3. Embeddings
+
+An embedding turns text into a list of numbers (a vector) so that texts with similar meaning land close together. "cheap flights" and "budget airfare" end up near each other even though they share no words.
+
+**Say this:** "An embedding model maps text to a fixed-size vector. We compare vectors with cosine similarity to find related text. That's the base of semantic search, RAG retrieval, clustering and recommendations."
+
+**Learn:**
+
+- [What are embeddings](https://vickiboykis.com/what_are_embeddings/): Vicki Boykis' free deep-dive
+- [The Illustrated Word2vec](https://jalammar.github.io/illustrated-word2vec/): Jay Alammar on where the idea came from
+
+## 4. RAG vs fine-tuning
+
+Both make a model better at your use case, in different ways. RAG fetches the right documents at question time and puts them in the prompt. Fine-tuning trains the model further on your examples, so the change lives in its weights.
+
+**Say this:** "RAG is for knowledge: facts that change, private docs, answers that need sources. Fine-tuning is for behaviour: a fixed format, a tone, a narrow task done cheaply by a smaller model. Start with prompting, then RAG. Fine-tune only when you have good data and a clear gap left."
+
+**Learn:**
+
+- [Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval): Anthropic on making retrieval find the right chunks
+- [Building LLM applications for production](https://huyenchip.com/2023/04/11/llm-engineering.html): Chip Huyen on prompting, fine-tuning and the trade-offs
+
+## 5. Context window
+
+The context window is everything the model can see at once: the system prompt, the chat history, documents, tool results and its own reply, all counted in tokens. Anything outside it doesn't exist for the model.
+
+**Say this:** "The window caps input plus output tokens. Bigger isn't free: cost and latency grow with it, and models use information in the middle of a long context less reliably than at the start or end. So you still retrieve, summarise and trim instead of stuffing everything in."
+
+**Learn:**
+
+- [Context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows): Anthropic's docs on how the window fills up
+- [Lost in the Middle](https://arxiv.org/abs/2307.03172): the paper showing models miss facts buried mid-context
+
+## 6. Hallucinations
+
+A hallucination is a confident answer that's wrong or made up: a fake citation, an API that doesn't exist. The model is trained to produce likely text, not to check facts, so a fluent guess can come out sounding exactly like a real answer.
+
+**Say this:** "Models hallucinate because training and evaluation reward a guess over saying 'I don't know'. To reduce it: ground answers in retrieved sources, ask for citations, let the model say it doesn't know, lower the temperature for factual tasks, and verify outputs with checks or a second pass."
+
+**Learn:**
+
+- [Why language models hallucinate](https://openai.com/index/why-language-models-hallucinate/): OpenAI's explanation and research
+- [Extrinsic Hallucinations in LLMs](https://lilianweng.github.io/posts/2024-07-07-hallucination/): Lilian Weng's survey of causes, detection and fixes
+
+## 7. LLM evals
+
+Evals are tests for an AI feature. Without them every prompt change is a guess. With them you can tell whether a change made things better or worse.
+
+**Say this:** "I start by reading real outputs and writing down how they fail. Then I build a test set from those failures and score it: code checks where possible (valid JSON, right answer), an LLM judge for fuzzy qualities, checked against human labels. Every prompt or model change runs the eval before it ships."
+
+**Learn:**
+
+- [Your AI product needs evals](https://hamel.dev/blog/posts/evals/): Hamel Husain's practical guide
+- [Task-specific LLM evals that do and don't work](https://eugeneyan.com/writing/evals/): Eugene Yan on picking the right metric
+
+## 8. Attention
+
+Attention is how each token decides which other tokens matter for it. In "the animal didn't cross the street because it was tired", attention is how "it" links to "animal". It's the core of the transformer.
+
+**Say this:** "Each token makes a query, key and value vector. A token's query is compared with every key to get weights, and its output is the weighted sum of the values. Multiple heads learn different relationships in parallel. The cost grows with the square of the sequence length, which is why long contexts are expensive."
+
+**Learn:**
+
+- [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/): the classic visual walkthrough
+- [Attention in transformers, visually explained](https://www.youtube.com/watch?v=eMlx5fFNoYc): 3Blue1Brown
+- [Attention Is All You Need](https://arxiv.org/abs/1706.03762): the original paper
+
+## 9. KV cache
+
+When a model writes a reply, it generates one token at a time, and each new token attends to every token before it. The KV cache stores the keys and values already computed for earlier tokens, so they aren't recomputed at every step.
+
+**Say this:** "Without the cache, each new token would redo attention work for the whole sequence. With it, each step only computes the new token's query, key and value. The trade-off is memory: the cache grows with context length and batch size, which is why serving systems like vLLM manage it in pages. Prompt caching reuses it across requests with the same prefix."
+
+**Learn:**
+
+- [KV caching explained](https://huggingface.co/blog/kv-cache): Hugging Face, step by step
+- [PagedAttention (vLLM)](https://arxiv.org/abs/2309.06180): how serving systems manage cache memory
+- [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching): reusing a cached prefix to cut cost and latency
+
+## 10. Agent design
+
+An agent is a model in a loop: it decides on a step, calls a tool, reads the result and decides again until the task is done. A workflow is the opposite: the steps are fixed in code and the model fills in each one.
+
+**Say this:** "Use the simplest thing that works: a single call, then a fixed workflow, and an agent only when the steps can't be known in advance. A good agent has a few clear tools with good descriptions, a stopping condition, limits on steps and cost, and a human check before anything irreversible."
+
+**Learn:**
+
+- [Building effective agents](https://www.anthropic.com/research/building-effective-agents): Anthropic on workflows vs agents and when to use each
+- [LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/): Lilian Weng on planning, memory and tool use
+
+Got a new score after reading? Comment it on the reel.
