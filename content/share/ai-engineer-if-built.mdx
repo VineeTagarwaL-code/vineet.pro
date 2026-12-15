@@ -1,0 +1,127 @@
+export const share = {
+  title: "If You've Built These 10, You're an AI Engineer: How to Build Each One",
+  description:
+    "The 10 projects from the reel, easy to hard, with what each one teaches, how to build it and the code to start from: streaming chatbot, YouTube summarizer, receipt scanner, memory chatbot, research agent, batch pipeline, GraphRAG, LoRA fine-tune, distilled model and coding agent.",
+  date: "2026-12-15",
+  tags: ["ai engineering", "projects", "portfolio"],
+};
+
+export const trigger = {
+  reel: ["https://www.instagram.com/reel/Dg9MYWET57E/"],
+  keywords: [
+    "link",
+    "links",
+    "code",
+    "build",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+  ],
+  opener:
+    "Hey! Here's how to build all 10 projects, with the code to start from. Just confirm below, and it's all yours.",
+};
+
+All 10 projects from the reel, in the same order, easy to hard. For each one: what it teaches you, how to build it in a few steps, and the code or docs to start from.
+
+Count the ones you've built. Then start on the next one.
+
+## 1. Streaming chatbot
+
+**Teaches:** calling an LLM API, chat history, and streaming tokens to the screen as they arrive instead of waiting for the whole reply.
+
+**Build it:** keep the conversation as a list of messages, send it with streaming turned on, and render each chunk as it lands. Add a stop button and show tokens per second.
+
+- [Streaming messages](https://platform.claude.com/docs/en/build-with-claude/streaming): Anthropic's docs, with the event types
+- [AI SDK chatbot](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot): a full streaming chat UI in React
+
+## 2. YouTube summarizer
+
+**Teaches:** long inputs. A 2-hour transcript is tens of thousands of tokens, so you learn about context limits and chunking.
+
+**Build it:** pull the transcript, then either send it whole to a long-context model or summarise it in chunks and merge the summaries. Return 3 to 5 key points with timestamps.
+
+- [youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api): get any video's transcript in Python
+- [Long context prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting): where to put the document and the question
+
+## 3. Receipt scanner
+
+**Teaches:** vision input and structured output: turning a messy photo into clean JSON your code can trust.
+
+**Build it:** send the photo to a vision model with a JSON schema (store, date, items, total). Validate the result and check that the items add up to the total.
+
+- [Vision](https://platform.claude.com/docs/en/build-with-claude/vision): sending images to Claude
+- [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs): forcing replies to match a schema
+
+## 4. Memory chatbot
+
+**Teaches:** memory across sessions: what to save, how to find it again, and when to forget.
+
+**Build it:** after each chat, extract facts worth keeping ("dog = Bruno") and store them with embeddings. At the start of the next chat, retrieve the relevant ones and add them to the prompt.
+
+- [mem0](https://github.com/mem0ai/mem0): an open-source memory layer for LLM apps
+- [Memory in LangGraph](https://langchain-ai.github.io/langgraph/concepts/memory/): short-term vs long-term memory, explained
+
+## 5. Research agent
+
+**Teaches:** tool use and agent loops: search, read, decide what's missing, and answer with sources.
+
+**Build it:** give the model a search tool and a fetch-page tool. Let it loop until it has enough, then answer with numbered citations. Cap the steps so it can't run forever.
+
+- [How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system): Anthropic's write-up
+- [open_deep_research](https://github.com/langchain-ai/open_deep_research): an open-source research agent to read and run
+
+## 6. Batch pipeline
+
+**Teaches:** running LLMs at scale: rate limits, retries, cost tracking and not losing work when something fails.
+
+**Build it:** take 10,000 documents, process them through a queue with concurrency limits, retry on 429s with backoff, save every result as it finishes, and track cost. Then try the batch APIs, which cost about half.
+
+- [Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing): Anthropic's batch API
+- [Batch API](https://developers.openai.com/api/docs/guides/batch): OpenAI's version
+
+## 7. GraphRAG
+
+**Teaches:** retrieval that connects facts. Plain RAG finds similar chunks; a graph can answer questions that need two or three hops.
+
+**Build it:** extract entities and relationships from your documents into a graph, then answer questions by walking the graph and passing the connected facts to the model.
+
+- [GraphRAG](https://github.com/microsoft/graphrag): Microsoft's open-source implementation
+- [GraphRAG docs](https://microsoft.github.io/graphrag/): how indexing and querying work
+
+## 8. LoRA fine-tune
+
+**Teaches:** training an open model yourself: datasets, loss curves and why you only train a tiny adapter instead of the whole model.
+
+**Build it:** pick a small open model and a narrow task, make a few hundred good examples, train a LoRA adapter on a free GPU, and compare it with the base model on held-out examples.
+
+- [Unsloth](https://github.com/unslothai/unsloth): fast LoRA fine-tuning with free Colab notebooks
+- [PEFT](https://huggingface.co/docs/peft/index): Hugging Face's library for LoRA and other adapters
+
+## 9. Distilled model
+
+**Teaches:** making AI cheap: a big model labels data, a small model learns from it, and you measure how much quality you kept.
+
+**Build it:** run a big model over your task to create labelled examples, fine-tune a small model on them, then compare accuracy and cost per call.
+
+- [Distilling from a larger model](https://developers.openai.com/api/docs/guides/supervised-fine-tuning#distilling-from-a-larger-model): OpenAI's guide
+- [Distilling Step-by-Step](https://arxiv.org/abs/2305.02301): the paper showing small models can beat big ones this way
+
+## 10. Coding agent
+
+**Teaches:** everything at once: tools, a loop, file edits, running tests, reading errors and knowing when to stop.
+
+**Build it:** give the model tools to read files, edit files and run commands. Loop: plan, edit, run the tests, read the output, try again. Stop when the tests pass or a step limit is hit.
+
+- [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent): a coding agent in about 100 lines, made to be read
+- [Building effective agents](https://www.anthropic.com/research/building-effective-agents): Anthropic on agent loops and tools
+- [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview): the building blocks behind Claude Code
+
+Built a new one? Comment your new count on the reel.
