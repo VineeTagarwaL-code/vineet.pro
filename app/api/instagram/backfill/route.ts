@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { handleComment } from "@/lib/instagram/flow";
-import { releaseComment } from "@/lib/instagram/store";
+import { isCommentClaimed, releaseComment } from "@/lib/instagram/store";
 import {
   findMediaId,
   getAccountIds,
@@ -34,13 +34,14 @@ export async function POST(req: Request) {
     return new Response("Not found", { status: 404 });
   }
 
-  const { slug, reel, dryRun, force } = (await req
+  const { slug, reel, dryRun, force, all } = (await req
     .json()
     .catch(() => ({}))) as {
     slug?: string;
     reel?: string;
     dryRun?: boolean;
     force?: boolean;
+    all?: boolean;
   };
   const trigger = slug ? findTrigger(await loadTriggers(), slug) : null;
   const reelCode = reel
@@ -78,7 +79,22 @@ export async function POST(req: Request) {
   }
 
   const now = Date.now();
-  const matches = (await listComments(mediaId)).filter(
+  const comments = await listComments(mediaId);
+  if (all) {
+    const rows = [];
+    for (const c of comments) {
+      if (!c.from || c.from.id === igUserId) continue;
+      rows.push({
+        at: c.timestamp,
+        user: c.from.username ?? c.from.id,
+        text: c.text ?? "",
+        matched: trigger.keywords.some((k) => commentHasKeyword(c.text ?? "", k)),
+        answered: await isCommentClaimed(c.id),
+      });
+    }
+    return Response.json({ slug: trigger.slug, total: rows.length, comments: rows });
+  }
+  const matches = comments.filter(
     (c) =>
       c.from &&
       c.from.id !== igUserId &&

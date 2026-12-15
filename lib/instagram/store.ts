@@ -32,6 +32,10 @@ async function setOnce(key: string, ttlDays: number): Promise<boolean> {
 export const claimComment = (commentId: string) =>
   setOnce(`ig:comment:${commentId}`, 8);
 
+export async function isCommentClaimed(commentId: string): Promise<boolean> {
+  return (await redis<number>("EXISTS", `ig:comment:${commentId}`)) === 1;
+}
+
 export async function releaseComment(commentId: string): Promise<void> {
   await redis("DEL", `ig:comment:${commentId}`);
 }
