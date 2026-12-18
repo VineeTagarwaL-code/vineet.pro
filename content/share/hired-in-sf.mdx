@@ -1,0 +1,115 @@
+export const share = {
+  title: "Could You Get Hired as an AI Engineer in SF? The 10 Skills, Explained",
+  description:
+    "The 10 skills from the reel, hard to hardest, with what each one is, how to ship it and where to learn it: hybrid search, rerankers, LLM-as-judge, semantic caching, model routing, quantization, vLLM serving, speculative decoding, DPO fine-tuning and RL fine-tuning.",
+  date: "2026-12-18",
+  tags: ["ai engineering", "interviews", "llm systems"],
+};
+
+export const trigger = {
+  keywords: ["link", "links"],
+  opener:
+    "Hey! Here's how to learn and ship all 10 skills from the reel. Just confirm below, and it's all yours.",
+};
+
+All 10 skills from the reel, in the same order, hard to hardest. For each one: what it is, how to ship a small version yourself, and where to learn it properly.
+
+Count the ones you've shipped. Then start on the next one.
+
+## 1. Hybrid search
+
+**What it is:** running keyword search (BM25) and vector search together, then merging the two result lists. Keywords catch exact terms like error codes and product names; vectors catch meaning.
+
+**Ship it:** index your documents twice, once with BM25 and once with embeddings. Run both for every query and merge the rankings with reciprocal rank fusion. Compare the top 5 against vector search alone on 20 real questions.
+
+- [Hybrid search explained](https://weaviate.io/blog/hybrid-search-explained): how the two scores are fused
+- [Hybrid queries in Qdrant](https://qdrant.tech/documentation/search/hybrid-queries/): dense plus sparse search in one query
+- [rank_bm25](https://github.com/dorianbrown/rank_bm25): BM25 in a few lines of Python
+
+## 2. Reranker
+
+**What it is:** a second, slower model that reads the query and each retrieved chunk together and re-scores them, so the best chunk ends up on top.
+
+**Ship it:** retrieve 20 to 50 chunks with your fast search, score each one against the query with a cross-encoder, and keep the top 5 for the prompt. Measure how often the right chunk is in the top 5 before and after.
+
+- [Cross-encoders in Sentence Transformers](https://sbert.net/examples/cross_encoder/applications/README.html): retrieve, then rerank
+- [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3): an open reranker you can run yourself
+- [Cohere Rerank](https://docs.cohere.com/docs/rerank-overview): a hosted reranker behind one API call
+
+## 3. LLM-as-judge
+
+**What it is:** using a model to grade another model's outputs, so you can score thousands of answers without reading each one.
+
+**Ship it:** label 50 outputs by hand as pass or fail, with a one-line reason. Write a judge prompt, run it on the same 50, and keep fixing the prompt until it agrees with you. Only then run it on everything.
+
+- [Creating an LLM judge that drives business results](https://hamel.dev/blog/posts/llm-judge/): Hamel Husain's step-by-step guide
+- [Evaluating the effectiveness of LLM evaluators](https://eugeneyan.com/writing/llm-evaluators/): Eugene Yan on what works and what doesn't
+
+## 4. Semantic cache
+
+**What it is:** a cache that matches questions by meaning. "How do I reset my password?" and "Forgot my password, help" hit the same entry, so the second one costs no tokens.
+
+**Ship it:** embed every incoming question and look for a stored one above a similarity threshold. On a hit, return the saved answer; on a miss, call the model and store the result. Tune the threshold on real traffic so different questions don't get the same answer.
+
+- [GPTCache](https://github.com/zilliztech/GPTCache): an open-source semantic cache for LLM apps
+- [RedisVL](https://github.com/redis/redis-vl-python): Redis's vector library, with a semantic cache built in
+
+## 5. Model router
+
+**What it is:** sending each request to the cheapest model that can handle it. Easy questions go to a small model, hard ones to a big model.
+
+**Ship it:** start with a simple rule or a small classifier that labels each query easy or hard. Route on that label, log which model answered, and check quality and cost against sending everything to the big model.
+
+- [RouteLLM](https://github.com/lm-sys/RouteLLM): an open-source framework for training and serving routers
+- [LiteLLM routing](https://docs.litellm.ai/docs/routing): load balancing and fallbacks across providers
+
+## 6. Quantization
+
+**What it is:** storing a model's weights in fewer bits. A 70B model is about 140 GB at 16-bit and about 35 GB at 4-bit, small enough for one 80 GB GPU.
+
+**Ship it:** load the same open model at full precision and at 4-bit, then compare memory, speed and answers on your own test set. Try a GGUF file with llama.cpp to see it run on a laptop.
+
+- [Quantization, explained](https://www.vineet.pro/writing/quantization): my write-up
+- [Quantization in Transformers](https://huggingface.co/docs/transformers/quantization/overview): every supported method compared
+- [bitsandbytes](https://huggingface.co/docs/transformers/quantization/bitsandbytes): 8-bit and 4-bit loading in one argument
+- [llama.cpp quantize](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md): making your own GGUF files
+
+## 7. vLLM serving
+
+**What it is:** serving an open model to many users at once. vLLM batches requests that arrive at different times onto one GPU and exposes an OpenAI-compatible API.
+
+**Ship it:** start a vLLM server with a small model, point the OpenAI client at it, then send 50 requests at once and watch tokens per second compared with sending them one by one.
+
+- [vLLM quickstart](https://docs.vllm.ai/en/latest/getting_started/quickstart/): from install to a running server
+- [vLLM on GitHub](https://github.com/vllm-project/vllm): the code and examples
+- [The vLLM paper](https://arxiv.org/abs/2309.06180): how PagedAttention manages memory
+
+## 8. Speculative decoding
+
+**What it is:** a small draft model guesses the next few tokens and the big model checks them all in one pass. Accepted guesses are free speed, and the output stays the same as the big model's.
+
+**Ship it:** pair a large model with a small one from the same family, turn on assisted generation, and measure tokens per second with and without it on the same prompts.
+
+- [Assisted generation](https://huggingface.co/blog/assisted-generation): Hugging Face's explanation with code
+- [Speculative decoding in vLLM](https://docs.vllm.ai/en/latest/features/spec_decode/): turning it on in a server
+- [The original paper](https://arxiv.org/abs/2211.17192): Fast Inference from Transformers via Speculative Decoding
+
+## 9. DPO fine-tune
+
+**What it is:** training on preferences. Each example is a prompt with a chosen answer and a rejected answer, and the model learns to prefer the chosen style. No reward model needed.
+
+**Ship it:** collect a few hundred prompt, chosen, rejected triples (your own edits of model outputs work well). Train a small open model with a DPO trainer and compare it with the base model on held-out prompts.
+
+- [DPO Trainer](https://huggingface.co/docs/trl/dpo_trainer): Hugging Face TRL's implementation, with the dataset format
+- [The DPO paper](https://arxiv.org/abs/2305.18290): Direct Preference Optimization
+
+## 10. RL fine-tune
+
+**What it is:** training with a reward in place of fixed answers. The model tries a task, a grader scores the attempt (tests passed, answer correct), and the model is updated toward what scored well.
+
+**Ship it:** pick a task you can grade automatically, like code that must pass tests. Write the reward function first, then train a small model with GRPO and watch the average reward climb.
+
+- [GRPO Trainer](https://huggingface.co/docs/trl/grpo_trainer): reinforcement fine-tuning in Hugging Face TRL
+- [ART](https://github.com/OpenPipe/ART): OpenPipe's open-source trainer for agents, built on rewards
+
+Shipped a new one? Comment your new count on the reel.
