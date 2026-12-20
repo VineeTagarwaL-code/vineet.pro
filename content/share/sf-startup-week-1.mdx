@@ -1,0 +1,121 @@
+export const share = {
+  title:
+    "Could You Survive Week 1 at an SF AI Startup? The 10 Tasks, Explained",
+  description:
+    "The 10 first-week tasks from the reel, with what each one is, how to handle it and where to learn it: prompt regressions, cutting the token bill, tracing, rate limits, shipping an eval, streaming UI, structured output, prompt injection, model swaps and a 2am provider outage.",
+  date: "2026-12-20",
+  tags: ["ai engineering", "llm systems", "production"],
+};
+
+export const trigger = {
+  keywords: ["score", "week1", "survive"],
+  opener:
+    "Hey! Here's how to handle all 10 week-1 tasks from the reel. Just confirm below, and it's all yours.",
+};
+
+All 10 tasks from the reel, in the same order. These are the things a small AI team hands a new engineer in the first week. For each one: what it is, how to handle it, and where to learn it properly.
+
+Count the ones you could handle today. Then start on the next one.
+
+## 1. Prompt regression
+
+**What it is:** someone edited a prompt last night and answers got worse. Nothing crashed, so nobody noticed until a customer did.
+
+**Handle it:** keep prompts in git so you can see the diff. Run the old and new prompt over the same set of test questions and compare pass rates. Revert first, then fix, and make that test run a check on every prompt change.
+
+- [promptfoo](https://www.promptfoo.dev/docs/intro/): compare prompts side by side over a test set, from the command line or CI
+- [Assertions in promptfoo](https://www.promptfoo.dev/docs/configuration/expected-outputs/): how to say what a passing answer looks like
+- [Your AI product needs evals](https://hamel.dev/blog/posts/evals/): Hamel Husain on why this keeps happening without tests
+
+## 2. Halve the token bill
+
+**What it is:** getting the same answers for about half the spend. Most bills are large because the same long prompt is paid for in full on every call.
+
+**Handle it:** log tokens per request and find the top three callers. Put the fixed part of each prompt first and turn on prompt caching. Move work that can wait to the batch API. Send easy requests to a smaller model and check quality on your eval set.
+
+- [Prompt caching on Claude](https://platform.claude.com/docs/en/build-with-claude/prompt-caching): cached input tokens cost a fraction of normal ones
+- [Prompt caching on OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching): automatic for long, repeated prefixes
+- [Batch API](https://developers.openai.com/api/docs/guides/batch): cheaper calls for work that does not need an answer right now
+
+## 3. Add tracing
+
+**What it is:** a record of every step in a request: the retrieval, each model call, each tool call, with inputs, outputs, tokens and time. Without it you are guessing which step went wrong.
+
+**Handle it:** wrap each step in a span and send the spans to a tracing tool. Open one slow request and one wrong answer, and read them step by step.
+
+- [Langfuse tracing](https://langfuse.com/docs/observability/overview): open-source traces for LLM apps
+- [Phoenix](https://github.com/Arize-ai/phoenix): open-source tracing and evals you can run locally
+- [OpenTelemetry for generative AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/): the standard names for model-call spans
+
+## 4. Rate limits
+
+**What it is:** at peak traffic the provider answers 429 Too Many Requests and your users see errors.
+
+**Handle it:** retry with exponential backoff and a little randomness, and respect the retry-after header. Put a queue in front of the model so bursts wait their turn. Track requests and tokens per minute against your limit so you see it coming.
+
+- [How to handle rate limits](https://developers.openai.com/cookbook/examples/how_to_handle_rate_limits): the OpenAI cookbook's worked example with backoff
+- [Rate limits on Claude](https://platform.claude.com/docs/en/api/rate-limits): how limits are counted and what the headers tell you
+- [tenacity](https://github.com/jd/tenacity): retries with backoff in one Python decorator
+
+## 5. Ship an eval
+
+**What it is:** a repeatable test that tells you whether a change made the product better or worse, with a number.
+
+**Handle it:** collect 50 real inputs, including the ones that went wrong. Write down what a good answer looks like for each. Score the current version, make your change, score it again, and only ship if the number went up.
+
+- [Your AI product needs evals](https://hamel.dev/blog/posts/evals/): the three levels of evals, from unit tests to human review
+- [Task-specific LLM evals that do and don't work](https://eugeneyan.com/writing/evals): Eugene Yan on which metrics are worth using
+- [Inspect](https://inspect.aisi.org.uk/): an open-source framework for writing and running evals
+- [OpenAI Evals](https://github.com/openai/evals): a registry of example evals to read
+
+## 6. Streaming UI
+
+**What it is:** showing the answer token by token as it is generated. The total time is the same, but the user sees something within a few hundred milliseconds.
+
+**Handle it:** turn on streaming in the API call, forward the chunks to the browser over server-sent events, and append them to the message as they arrive. Measure time to first token, and handle a stream that stops halfway.
+
+- [Chatbot with the AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot): a streaming chat UI in React
+- [Streaming messages on Claude](https://platform.claude.com/docs/en/build-with-claude/streaming): the event types in a streamed response
+- [Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events): the browser side, on MDN
+
+## 7. Structured output
+
+**What it is:** making the model return JSON that always matches your schema, so your code can parse it without a try and a prayer.
+
+**Handle it:** define the schema once, pass it to the API's structured output mode, and validate the result with the same schema. Run it on a few thousand inputs and count failures; the target is zero.
+
+- [Structured outputs on OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs): responses guaranteed to match a JSON schema
+- [Structured outputs on Claude](https://platform.claude.com/docs/en/build-with-claude/structured-outputs): the same idea on Claude
+- [Instructor](https://python.useinstructor.com/): Pydantic models in, validated objects out, with retries
+- [Outlines](https://github.com/dottxt-ai/outlines): constrained generation for open models
+
+## 8. Prompt injection
+
+**What it is:** text inside a document, web page or email that tells your model to do something else, such as "ignore previous instructions". The model can't reliably tell your instructions from the attacker's.
+
+**Handle it:** treat everything the model reads as untrusted. Limit what its tools can do, ask a human before anything that can't be undone, and never give one agent private data, untrusted content and a way to send data out at the same time.
+
+- [LLM01: Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/): OWASP's description and mitigations
+- [The lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/): Simon Willison on the combination that makes it dangerous
+- [Prompt injection series](https://simonwillison.net/series/prompt-injection/): his running notes on real attacks
+
+## 9. Model swap
+
+**What it is:** moving to a newer model because the old one is being retired or the new one is better. Most answers improve and a few quietly break.
+
+**Handle it:** run your eval set on both models before switching. Read every case that passed before and fails now. Fix those prompts, then send a small share of traffic to the new model before all of it.
+
+- [Model deprecations on Claude](https://platform.claude.com/docs/en/about-claude/model-deprecations): retirement dates and what replaces each model
+- [Deprecations on OpenAI](https://developers.openai.com/api/docs/deprecations): the same list for OpenAI models
+- [promptfoo](https://www.promptfoo.dev/docs/intro/): the same test set run against two models
+
+## 10. 2am outage
+
+**What it is:** your model provider goes down in the middle of the night and every request fails.
+
+**Handle it:** set timeouts so requests fail fast. Configure a second provider as a fallback and switch to it automatically after repeated errors. Test the fallback on purpose before you need it, and alert on error rate.
+
+- [Fallbacks in LiteLLM](https://docs.litellm.ai/docs/proxy/reliability): retries, timeouts and fallbacks across providers
+- [LiteLLM routing](https://docs.litellm.ai/docs/routing): load balancing between several deployments of a model
+
+Handled a new one? Comment your new score on the reel.
