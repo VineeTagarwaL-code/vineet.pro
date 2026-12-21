@@ -1,8 +1,13 @@
 import crypto from "node:crypto";
-import { handleComment, handleMessaging } from "@/lib/instagram/flow";
+import {
+  handleComment,
+  handleMessaging,
+  sweepMedia,
+} from "@/lib/instagram/flow";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type WebhookBody = {
   object?: string;
@@ -83,14 +88,17 @@ export async function POST(req: Request) {
       );
       if (change.field !== "comments" || !v.from || v.text === undefined)
         continue;
+      const event = {
+        igUserId: entry.id,
+        commentId: v.id,
+        mediaId: v.media?.id,
+        fromId: v.from.id,
+        text: v.text,
+      };
       jobs.push(
-        handleComment({
-          igUserId: entry.id,
-          commentId: v.id,
-          mediaId: v.media?.id,
-          fromId: v.from.id,
-          text: v.text,
-        }),
+        handleComment(event).finally(() =>
+          sweepMedia(event.igUserId, event.mediaId),
+        ),
       );
     }
     for (const m of entry.messaging ?? []) {

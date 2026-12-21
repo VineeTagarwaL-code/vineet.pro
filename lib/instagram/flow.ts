@@ -2,6 +2,7 @@ import {
   getFollowStatus,
   getMediaShortcode,
   getUsername,
+  listComments,
   replyToComment,
   sendButtons,
   sendText,
@@ -9,6 +10,8 @@ import {
 import {
   cached,
   claimComment,
+  claimSweep,
+  isCommentClaimed,
   releaseComment,
   claimOpener,
   clearPending,
@@ -115,6 +118,40 @@ export async function handleComment(e: CommentEvent): Promise<void> {
       log("public_reply_failed", { slug: trigger.slug, error: String(err) }),
     );
   }
+}
+
+const SWEEP_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export async function sweepMedia(
+  igUserId: string,
+  mediaId: string | undefined,
+): Promise<void> {
+  if (!mediaId) return;
+  const reelCode = await reelCodeFor(mediaId);
+  const triggers = await loadTriggers();
+  if (!reelCode || !triggers.some((t) => t.reelCodes.includes(reelCode)))
+    return;
+  if (!(await claimSweep(mediaId))) return;
+
+  const since = Date.now() - SWEEP_WINDOW_MS;
+  let replayed = 0;
+  for (const c of await listComments(mediaId)) {
+    if (!c.from || c.from.id === igUserId || c.text === undefined) continue;
+    if (new Date(c.timestamp).getTime() < since) continue;
+    if (!matchTrigger(triggers, reelCode, c.text)) continue;
+    if (await isCommentClaimed(c.id)) continue;
+    replayed++;
+    await handleComment({
+      igUserId,
+      commentId: c.id,
+      mediaId,
+      fromId: c.from.id,
+      text: c.text,
+    }).catch((err) =>
+      log("sweep_comment_failed", { comment: c.id, error: String(err) }),
+    );
+  }
+  if (replayed) log("sweep_replayed", { reel: reelCode, replayed });
 }
 
 async function followsUs(senderId: string): Promise<boolean> {

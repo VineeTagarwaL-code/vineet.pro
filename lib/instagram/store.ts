@@ -40,6 +40,19 @@ export async function releaseComment(commentId: string): Promise<void> {
   await redis("DEL", `ig:comment:${commentId}`);
 }
 
+export async function claimSweep(mediaId: string): Promise<boolean> {
+  return (
+    (await redis<string | null>(
+      "SET",
+      `ig:sweep:${mediaId}`,
+      "1",
+      "NX",
+      "EX",
+      120,
+    )) === "OK"
+  );
+}
+
 export const claimOpener = (slug: string, userId: string) =>
   setOnce(`ig:opener:${slug}:${userId}`, 30);
 
