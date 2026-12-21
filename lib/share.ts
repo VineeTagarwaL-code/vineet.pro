@@ -11,7 +11,8 @@ export type ShareMeta = {
 
 export type ShareTrigger = {
   reel?: string | string[];
-  keywords: string[];
+  keywords?: string[];
+  anyComment?: boolean;
   followGate?: boolean;
   url?: string;
   opener?: string;

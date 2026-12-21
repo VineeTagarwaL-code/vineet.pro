@@ -14,6 +14,7 @@ export type ResolvedTrigger = {
   title: string;
   reelCodes: string[];
   keywords: string[];
+  anyComment: boolean;
   followGate: boolean;
   url: string;
   opener: string;
@@ -38,7 +39,9 @@ function resolve(
   title: string,
   t: ShareTrigger,
 ): ResolvedTrigger {
-  if (!Array.isArray(t.keywords) || t.keywords.length === 0) {
+  const anyComment = t.anyComment === true;
+  const keywords = t.keywords ?? [];
+  if (!anyComment && keywords.length === 0) {
     throw new Error(
       `[instagram] ${slug}: trigger.keywords must list at least one keyword`,
     );
@@ -53,11 +56,17 @@ function resolve(
     }
     return code;
   });
+  if (anyComment && reelCodes.length === 0) {
+    throw new Error(
+      `[instagram] ${slug}: trigger.anyComment needs a trigger.reel, or it would answer every comment on every post`,
+    );
+  }
   return {
     slug,
     title,
     reelCodes,
-    keywords: t.keywords.map((k) => k.trim().toLowerCase()).filter(Boolean),
+    keywords: keywords.map((k) => k.trim().toLowerCase()).filter(Boolean),
+    anyComment,
     followGate: t.followGate ?? true,
     url: t.url ?? `${SITE_URL}/s/${slug}`,
     opener:
@@ -80,6 +89,18 @@ function resolve(
 export function validateTriggers(triggers: ResolvedTrigger[]): void {
   const owners = new Map<string, string>();
   for (const t of triggers) {
+    if (t.anyComment) {
+      for (const code of t.reelCodes) {
+        const key = `${code}::<any comment>`;
+        const other = owners.get(key);
+        if (other && other !== t.slug) {
+          throw new Error(
+            `[instagram] ${other} and ${t.slug} both answer any comment on reel ${code}`,
+          );
+        }
+        owners.set(key, t.slug);
+      }
+    }
     const scopes = t.reelCodes.length ? t.reelCodes : [null];
     for (const k of t.keywords) {
       for (const code of scopes) {
@@ -124,17 +145,24 @@ export function commentHasKeyword(text: string, keyword: string): boolean {
   return re.test(text);
 }
 
+function keywordHit(t: ResolvedTrigger, text: string): boolean {
+  return t.keywords.some((k) => commentHasKeyword(text, k));
+}
+
+export function triggerMatches(t: ResolvedTrigger, text: string): boolean {
+  return t.anyComment || keywordHit(t, text);
+}
+
 export function matchTrigger(
   triggers: ResolvedTrigger[],
   reelCode: string | null,
   text: string,
 ): ResolvedTrigger | null {
-  const hits = (t: ResolvedTrigger) =>
-    t.keywords.some((k) => commentHasKeyword(text, k));
+  const hits = (t: ResolvedTrigger) => keywordHit(t, text);
   if (reelCode) {
-    const onReel = triggers.find(
-      (t) => t.reelCodes.includes(reelCode) && hits(t),
-    );
+    const onReel =
+      triggers.find((t) => t.reelCodes.includes(reelCode) && hits(t)) ??
+      triggers.find((t) => t.reelCodes.includes(reelCode) && t.anyComment);
     if (onReel) return onReel;
   }
   return triggers.find((t) => t.reelCodes.length === 0 && hits(t)) ?? null;

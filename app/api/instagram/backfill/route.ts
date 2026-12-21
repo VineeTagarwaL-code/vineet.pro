@@ -7,10 +7,10 @@ import {
   listComments,
 } from "@/lib/instagram/graph";
 import {
-  commentHasKeyword,
   findTrigger,
   loadTriggers,
   reelCodeFromUrl,
+  triggerMatches,
 } from "@/lib/instagram/triggers";
 
 export const runtime = "nodejs";
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
         at: c.timestamp,
         user: c.from.username ?? c.from.id,
         text: c.text ?? "",
-        matched: trigger.keywords.some((k) => commentHasKeyword(c.text ?? "", k)),
+        matched: triggerMatches(trigger, c.text ?? ""),
         answered: await isCommentClaimed(c.id),
       });
     }
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
       c.from &&
       c.from.id !== igUserId &&
       c.text !== undefined &&
-      trigger.keywords.some((k) => commentHasKeyword(c.text!, k)),
+      triggerMatches(trigger, c.text!),
   );
 
   const results = [];
