@@ -1,0 +1,120 @@
+export const share = {
+  title:
+    "Could You Pass a Big Tech AI System Design Round? The 10 Designs, Explained",
+  description:
+    "The 10 AI system design questions from the reel, with what the interviewer is really asking, a design that holds up and where to learn it: chat for 1M users, RAG on 10M docs, a code review bot, a support agent, an invoice extractor, AI search, a voice agent, an embedding feed, an eval platform and a travel agent.",
+  date: "2026-12-21",
+  tags: ["ai engineering", "system design", "interviews"],
+};
+
+export const trigger = {
+  keywords: ["design", "bigtech", "system"],
+  opener:
+    "Hey! Here's how to design all 10 systems from the reel. Just confirm below, and it's all yours.",
+};
+
+All 10 designs from the reel, in the same order, easiest first. These are the AI system design questions that come up in big tech interview loops. For each one: what the interviewer is really testing, a design that holds up, and where to learn it properly.
+
+Count the ones you could design on a whiteboard today. Then start on the next one.
+
+## 1. Chat for 1M users
+
+**What they're testing:** whether you can serve a chat product at scale: streaming, conversation history, and cost per message.
+
+**Design it:** stream tokens to the client over server-sent events or websockets. Keep stateless API servers behind a load balancer and store conversations in a database partitioned by user. Trim or summarise long histories so every call doesn't resend the whole chat. Put the fixed system prompt first so prompt caching cuts the cost, and rate-limit per user.
+
+- [Streaming on Claude](https://platform.claude.com/docs/en/build-with-claude/streaming): how token streaming works over server-sent events
+- [How Discord stores trillions of messages](https://discord.com/blog/how-discord-stores-trillions-of-messages): partitioning chat history at real scale
+- [System Design Primer](https://github.com/donnemartin/system-design-primer): load balancers, caching and partitioning, the fundamentals underneath
+
+## 2. RAG on 10M docs
+
+**What they're testing:** retrieval that stays accurate and fast when the corpus is huge and keeps changing.
+
+**Design it:** run an ingestion pipeline that parses, chunks and embeds documents, with incremental updates rather than full re-indexes. Store vectors in an approximate-nearest-neighbour index (HNSW), quantized to save memory. Combine keyword and vector search, then rerank the top results. Filter by metadata (permissions, dates) before ranking, and measure recall on a labelled set.
+
+- [Contextual retrieval](https://www.anthropic.com/research/contextual-retrieval): Anthropic's method for chunks that keep their context, with measured gains
+- [pgvector](https://github.com/pgvector/pgvector): vector search with HNSW indexes inside Postgres
+- [Quantization in Qdrant](https://qdrant.tech/documentation/manage-data/quantization/): shrinking a large vector index to fit in memory
+
+## 3. Code review bot
+
+**What they're testing:** turning an event (a pull request) into a useful, low-noise review without blowing the context window.
+
+**Design it:** receive the GitHub webhook and queue a job. Fetch the diff plus the surrounding code that matters, not the whole repo. Review file by file, ask the model for structured comments (file, line, severity), drop the low-confidence ones and post inline. Track which comments get resolved versus ignored, and use that to tune it.
+
+- [GitHub webhooks](https://docs.github.com/en/webhooks): the events a PR bot listens to
+- [PR-Agent](https://github.com/The-PR-Agent/pr-agent): an open-source AI PR reviewer to read end to end
+- [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions): running an agent on PRs inside CI
+
+## 4. Support agent
+
+**What they're testing:** an agent that takes real actions (refunds, account changes) safely, and hands off to a human when it should.
+
+**Design it:** give the model a small set of tools with strict inputs and permission checks on the server. Ground answers in the help-centre docs. Require confirmation before anything irreversible, set a limit on what it can refund, and escalate to a human on low confidence or an angry customer. Evaluate it on full simulated conversations, not single replies.
+
+- [Building effective agents](https://www.anthropic.com/research/building-effective-agents): when to use a workflow and when an agent, from Anthropic
+- [OpenAI customer service agents demo](https://github.com/openai/openai-cs-agents-demo): a working multi-agent support setup with guardrails
+- [tau-bench](https://github.com/sierra-research/tau-bench): a benchmark of agents handling real customer-service tasks with tools
+
+## 5. Invoice extractor
+
+**What they're testing:** reliable structured data from messy documents, and knowing when not to trust the output.
+
+**Design it:** parse the PDF or image into text and layout first. Extract into a strict schema with structured outputs. Validate the result: line items must sum to the total, dates and currencies must parse. Send low-confidence or failed checks to a human review queue, and run large volumes through a batch job.
+
+- [Structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs): getting JSON that always matches your schema
+- [Instructor](https://github.com/567-labs/instructor): Pydantic validation and retries around model output
+- [Docling](https://github.com/docling-project/docling): turning PDFs, tables and scans into clean structured text
+
+## 6. AI search engine
+
+**What they're testing:** answering open questions from the live web, quickly, with sources you can check.
+
+**Design it:** rewrite the question into a few search queries and run them in parallel. Fetch and clean the top pages, combine keyword and semantic ranking, and rerank the passages. Have the model answer only from those passages with numbered citations. Cache popular queries and stream the answer while sources load.
+
+- [Hybrid search](https://www.elastic.co/what-is/hybrid-search): combining keyword and vector ranking, explained
+- [Rerank](https://docs.cohere.com/docs/rerank-overview): reordering retrieved passages with a cross-encoder
+- [Contextual retrieval](https://www.anthropic.com/research/contextual-retrieval): the same retrieval ideas, with numbers on what helps
+
+## 7. Voice agent
+
+**What they're testing:** the latency budget. A voice reply has to start in well under a second or the conversation feels broken.
+
+**Design it:** stream every stage: speech-to-text, the model and text-to-speech, each starting before the last one finishes. Detect when the user stops talking, and let them interrupt. Keep the model fast and the prompt short, and measure the time from end of speech to first audio. Or use a speech-to-speech model and skip the pipeline.
+
+- [Pipecat](https://github.com/pipecat-ai/pipecat): an open-source framework for real-time voice agents
+- [LiveKit Agents](https://github.com/livekit/agents): voice agents over WebRTC, with turn detection
+- [Realtime API](https://developers.openai.com/api/docs/guides/realtime): speech in, speech out from one model
+
+## 8. Embedding feed
+
+**What they're testing:** recommending from millions of items in milliseconds, which is a two-stage problem.
+
+**Design it:** embed users and items (a two-tower model) and retrieve a few hundred candidates with an approximate-nearest-neighbour index. Rank those candidates with a heavier model that uses more features, then apply business rules and diversity. Update user embeddings from recent activity and measure it with online A/B tests.
+
+- [Recommendation systems course](https://developers.google.com/machine-learning/recommendation): Google's short course on candidate generation and ranking
+- [FAISS](https://github.com/facebookresearch/faiss): fast similarity search over billions of vectors
+- [Instagram Explore's recommender](https://ai.meta.com/blog/powered-by-ai-instagrams-explore-recommender-system/): how Meta runs the same two-stage design at scale
+
+## 9. Eval platform
+
+**What they're testing:** whether a team can tell, with a number, if a change made the product better or worse.
+
+**Design it:** store datasets of real inputs with expected behaviour, and version prompts and models. Run every change against the dataset with code checks and an LLM judge that's been checked against human labels. Show regressions case by case, gate deploys on the score, and feed production failures back into the dataset.
+
+- [Your AI product needs evals](https://hamel.dev/blog/posts/evals/): Hamel Husain on building the eval habit
+- [promptfoo](https://www.promptfoo.dev/docs/intro/): open-source eval runs from the command line or CI
+- [Evaluation in Langfuse](https://langfuse.com/docs/evaluation/overview): datasets, experiments and LLM-as-judge in one place
+
+## 10. Travel agent
+
+**What they're testing:** a long-running agent that plans, uses many tools, spends real money and survives failures. The hardest one on the list.
+
+**Design it:** split it into planning and doing: the agent drafts an itinerary, then books step by step through tools (flights, hotels, payments). Run it as a durable workflow so a crash or timeout resumes where it stopped. Hold bookings and ask the user to confirm before paying, and undo earlier steps if a later one fails. Cap spend and steps, and log every action.
+
+- [LangGraph](https://github.com/langchain-ai/langgraph): stateful agents with checkpoints and human approval steps
+- [Temporal](https://docs.temporal.io/): durable workflows that survive crashes and retries
+- [Model Context Protocol](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro): a standard way to plug booking tools into an agent
+
+Designed a new one? Comment your new score on the reel.
